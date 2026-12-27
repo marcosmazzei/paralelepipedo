@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paralelepípedo</title>
+<meta name="claude:search" content="Paralelepípedo: página tipográfica em português para olhar por dentro do que se escreve. A palavra digitada aparece gigante e, abaixo, dividida em sílabas em itálico, com tonicidade e análise ao tocar. Contas mostram resultado, operação e número por extenso.">
+<meta name="description" content="Paralelepípedo: escreva uma palavra, uma frase ou uma conta e olhe por dentro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400;1,600&display=swap">
+<style>
+:root{--bg:#fafaf7;--fg:#0c0c0c;--mut:#77756f;--line:#dcdad2;--c0:#e8362d;--c1:#1d5bff;--c2:#00945e;--c3:#e07800;--c4:#8b2fd6;--c5:#d4146f}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0c0c;--fg:#f5f4ef;--mut:#99968e;--line:#2c2b28;--c0:#ff6258;--c1:#6c95ff;--c2:#2ccf8e;--c3:#ffa126;--c4:#bd7bff;--c5:#ff5ca8}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:Newsreader,Georgia,serif;padding:16px 2vw 48px;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;justify-content:center;padding-top:4px}
+header svg{width:44px;height:36px;fill:none;stroke:var(--fg);stroke-width:1.25;stroke-linejoin:round}
+main{min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:28px;text-align:center;padding:24px 0}
+#hero{position:relative;min-height:140px;display:flex;align-items:center}
+#hero svg{display:block;width:100%;overflow:visible;font:500 200px Newsreader,Georgia,serif;fill:var(--fg)}
+#in{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;outline:0;color:transparent;caret-color:transparent;font-size:16px;text-align:center;cursor:text}
+#in::selection{background:transparent}
+#hero.sel svg text{fill:var(--c1)}
+#caret{fill:var(--fg);animation:blink 1.1s steps(1) infinite}
+#in:not(:focus)+svg #caret{display:none}
+@keyframes blink{50%{opacity:0}}
+#out{display:flex;flex-direction:column;gap:14px;align-items:center}
+.syl{font-style:italic;font-size:clamp(28px,4.2vw,56px);line-height:1.4;display:flex;flex-wrap:wrap;justify-content:center;column-gap:.7em}
+.syl button{font:inherit;background:none;border:0;border-bottom:1px solid transparent;cursor:pointer;color:var(--k);padding:0 .04em}
+.syl button.t{font-weight:600}
+.syl button:hover,.syl button:focus-visible,.syl button[aria-pressed=true]{border-bottom-color:currentColor;outline:0}
+.syl i{color:var(--mut);font-style:normal;padding:0 .12em}
+.line{font-size:clamp(18px,2vw,24px)}
+.mut{color:var(--mut);font-style:italic;font-size:16px}
+#out svg{display:block;width:100%;overflow:visible;font:500 200px Newsreader,Georgia,serif;fill:var(--fg)}
+.def{font-style:italic;font-weight:400;font-size:clamp(16px,1.7vw,21px);line-height:1.4;max-width:640px;min-height:1.4em}
+#detail{width:min(100%,520px);margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#detail b{display:block;font:italic 500 56px Newsreader,Georgia,serif;color:var(--k)}
+</style>
+<style>
+:root[data-theme=light]{--bg:#f7f3e8;--fg:#14120f;--mut:#5f5b51;--line:#cfc8b6;--c0:#c9362f;--c1:#00639e;--c2:#00765a;--c3:#a85400;--c4:#6a3d9a;--c5:#b01e68}
+:root[data-theme=dark]{--bg:#080c17;--fg:#f4efe2;--mut:#aaa595;--line:#2c3040;--c0:#ff8079;--c1:#4fc0ff;--c2:#4bd6a8;--c3:#ffae4d;--c4:#c39bff;--c5:#ff7ab8}
+#theme{position:fixed;top:12px;right:12px;width:40px;height:40px;background:var(--bg);border:0;border-radius:50%;color:var(--fg);cursor:pointer;z-index:2}
+#theme svg{width:20px;height:20px}
+#theme:focus-visible{outline:1px solid var(--fg);border-radius:50%}
+</style>
+<button type="button" id="theme" aria-label="Alternar modo escuro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+<style>
+/* tons de cinza: palavra grande, sílabas alternadas em dois tons, tônica mais forte */
+:root[data-theme=light]{--big:#4b4943;--forte:#2f2d29;--c0:#66635a;--c1:#8a867b;--c2:#66635a;--c3:#8a867b;--c4:#66635a;--c5:#8a867b}
+:root[data-theme=dark]{--big:#c8c4b9;--forte:#ebe7db;--c0:#aaa69c;--c1:#7d7a72;--c2:#aaa69c;--c3:#7d7a72;--c4:#aaa69c;--c5:#7d7a72}
+#hero svg,#out svg,#caret{fill:var(--big)}
+#hero.sel svg text{fill:var(--big);opacity:.4}
+.syl button.t,#detail b{color:var(--forte)}
+</style>
+<header><svg viewBox="0 0 44 36" role="img" aria-label="Paralelepípedo"><path d="M3 12 29 2l12 7-26 10z M3 12v11l12 8V19 M15 31l26-10V9"/></svg></header>
+<main>
+<div id="hero"><input id="in" aria-label="Escreva uma palavra, frase ou conta" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" autofocus></div>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const V="aáàâãeéêiíoóôõuúüy", isV=c=>!!c&&V.includes(c);
+const ONSET=/^(ch|lh|nh|[pbcdfgtvkw][rl])$/;
+
+function units(w){
+  const u=[];
+  for(let i=0;i<w.length;){
+    const two=w.slice(i,i+2);
+    if((two==="qu"||two==="gu"||two==="qü"||two==="gü")&&isV(w[i+2])){u.push({t:two,v:false,i});i+=2}
+    else if(two==="ch"||two==="lh"||two==="nh"){u.push({t:two,v:false,i});i+=2}
+    else{u.push({t:w[i],v:isV(w[i]),i});i++}
+  }
+  return u;
+}
+
+function glides(w,a,b,i){ // b (posição i) é semivogal da mesma sílaba que a?
+  if((a==="ã"&&(b==="o"||b==="e"))||(a==="õ"&&b==="e"))return true;
+  if(w==="ao"||w==="aos")return true;
+  if((b!=="i"&&b!=="u")||a===b)return false;
+  const n=w[i+1], nn=w[i+2];
+  if(w.slice(i+1,i+3)==="nh")return false;
+  if(n&&"lmnrz".includes(n)&&!isV(nn))return false;
+  if(b==="i"&&n==="u"&&(!nn||nn==="s"))return false;
+  return true;
+}
+
+function syllables(w){
+  const u=units(w), nuc=[];
+  for(let k=0;k<u.length;k++){
+    if(!u[k].v)continue;
+    const n={s:k,e:k};
+    if(u[k+1]&&u[k+1].v&&glides(w,u[k].t,u[k+1].t,u[k+1].i)){n.e=++k}
+    nuc.push(n);
+  }
+  // história, série, vácuo: ditongo crescente final em palavra acentuada
+  if(nuc.length>2&&/[áéíóúâêô].*[iu][aeo]s?$/.test(w)){
+    const x=nuc[nuc.length-2], y=nuc[nuc.length-1];
+    if(x.s===x.e&&y.s===x.e+1&&/^[iu]$/.test(u[x.s].t)){x.e=y.e;nuc.pop()}
+  }
+  if(nuc.length<2)return[w];
+  const cuts=[0];
+  for(let j=1;j<nuc.length;j++){
+    const from=nuc[j-1].e+1, to=nuc[j].s, c=to-from;
+    let at=to;
+    if(c===1)at=from;
+    else if(c>1){
+      at=ONSET.test(u[to-2].t+u[to-1].t)?to-2:to-1;
+      if(/^sub(li|lo)/.test(w)&&u[to-2].t==="b")at=to-1;
+    }
+    cuts.push(u[at].i);
+  }
+  return cuts.map((c,j)=>w.slice(c,cuts[j+1]));
+}
+
+function stress(w,s){
+  let i=s.findIndex(x=>/[áéíóúâêô]/.test(x));
+  if(i<0)i=s.findIndex(x=>/[ãõ]/.test(x));
+  if(i>=0)return i;
+  if(s.length<2)return 0;
+  return /([rlzxn]|[iu]s?|[iu]ns?|um|im)$/.test(w)?s.length-1:s.length-2;
+}
+
+function pattern(s){
+  return units(s).map((x,i,u)=>{
+    if(!x.v)return "C".repeat(x.t.length===2&&/^[gq]/.test(x.t)?1:x.t.length);
+    const p=u[i-1];
+    return p&&p.v?"sv":"V";
+  }).join("");
+}
+
+function notes(s,next){
+  const out=[];
+  const d=s.match(/ch|lh|nh|[gq]u(?=[eéêií])/);
+  if(d)out.push("dígrafo "+d[0].toUpperCase());
+  if(next){
+    const pair=s.slice(-1)+next[0];
+    if(/^(rr|ss|sc|sç|xc)$/.test(pair)&&!(/^(sc|xc)$/.test(pair)&&!/^.[eéêií]/.test(next)))out.push("dígrafo "+pair.toUpperCase()+" separado");
+  }
+  const cl=s.match(/[pbcdfgtvkw][rl]|^(pn|ps|pt|gn|mn)/);
+  if(cl)out.push("encontro consonantal "+cl[0].toUpperCase());
+  const di=s.replace(/[gq][uü](?=[aáàâãeéêiíoóôõ])/,"k").match(/[aáàâãeéêiíoóôõuúüy]{2,}/);
+  if(di)out.push((/^[iu][aeo]/.test(di[0])?"ditongo crescente ":"ditongo ")+di[0].toUpperCase());
+  const tri=s.match(/[gq](?:[uü](?:[aáã][ioõu]|[oó]u)|üei)/);
+  if(tri)out.push("tritongo "+tri[0].slice(1).toUpperCase());
+  else if(/[gq]ü|[gq]u(?=[aáàâãoóô])/.test(s))out.push("U semivogal (pronunciado)");
+  const nas=s.match(/[aeiouáéíóúâêô][mn](?!h)(?=$|[^aáàâãeéêiíoóôõuúh])/);
+  if(nas)out.push("vogal nasal "+nas[0].toUpperCase());
+  if(next&&isV(s.slice(-1))&&isV(next[0]))out.push("hiato com a próxima");
+  return out;
+}
+
+const $=id=>document.getElementById(id), input=$("in"), hero=$("hero"), out=$("out"), NS="http://www.w3.org/2000/svg";
+const ctx=document.createElement("canvas").getContext("2d");
+const el=(tag,cls,txt,p=out)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+
+// texto de ponta a ponta, sem deformar as letras; a altura é limitada
+function giant(parent,text,maxVh,caret,faded){
+  const svg=document.createElementNS(NS,"svg");
+  parent.appendChild(svg);
+  ctx.font='500 200px Newsreader, Georgia, serif';
+  const m=ctx.measureText(text||"escreva");
+  const x=-m.actualBoundingBoxLeft, ink=m.actualBoundingBoxRight-x||1;
+  const y=Math.min(-m.actualBoundingBoxAscent,caret?-145:0), h=Math.max(m.actualBoundingBoxDescent,caret?45:0)-y||1;
+  const adv=m.width, w=caret&&text?Math.max(ink,adv-x+14):ink;
+  svg.setAttribute("viewBox",`${x} ${y} ${w} ${h}`);
+  svg.style.height=Math.min(parent.clientWidth*h/w,innerHeight*maxVh)+"px";
+  const t=document.createElementNS(NS,"text");
+  t.setAttribute("xml:space","preserve");t.textContent=text||"escreva";
+  if(faded||!text)t.style.fillOpacity=.18;
+  svg.appendChild(t);
+  if(caret){
+    const r=document.createElementNS(NS,"rect");r.id="caret";
+    r.setAttribute("x",text?adv+6:x-12);r.setAttribute("y",-145);r.setAttribute("width",4);r.setAttribute("height",185);
+    svg.appendChild(r);
+  }
+}
+
+let n=0;
+function syllableRow(list){
+  const row=el("div","syl");
+  for(const w of list){
+    const group=el("span","",null,row), s=syllables(w), t=stress(w,s);
+    s.forEach((syl,i)=>{
+      if(i)el("i","","·",group);
+      const color=`var(--c${n++%6})`, tonic=s.length>1&&i===t;
+      const b=el("button",tonic?"t":"",syl,group);
+      b.type="button";b.style.setProperty("--k",color);
+      b.addEventListener("click",()=>{
+        out.querySelectorAll("[aria-pressed]").forEach(x=>x.removeAttribute("aria-pressed"));
+        b.setAttribute("aria-pressed","true");detail(syl,s[i+1],tonic,color);
+      });
+    });
+  }
+}
+
+function detail(syl,next,tonic,color){
+  $("detail")?.remove();
+  const d=el("div");d.id="detail";d.style.setProperty("--k",color);
+  el("b","",syl,d);
+  el("div","line",`${tonic?"tônica · ":""}${syl.length} ${syl.length>1?"letras":"letra"} · ${pattern(syl)}`,d);
+  el("div","mut",notes(syl,next).join(" · ")||"sílaba simples",d);
+  d.scrollIntoView({block:"nearest"});
+}
+
+const clean=t=>t.toLowerCase().split(/[\s\-]+/).map(w=>w.replace(/[^a-záàâãéêíóôõúüçñ]/g,"")).filter(Boolean);
+const plural=(q,w)=>`${q} ${w}${q===1?"":"s"}`;
+
+// números por extenso (até 999.999.999)
+const U="zero um dois três quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove".split(" ");
+const D=" x vinte trinta quarenta cinquenta sessenta setenta oitenta noventa".split(" ");
+const C=" cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos".split(" ");
+function int(x){
+  if(x<20)return U[x];
+  if(x<100)return D[Math.floor(x/10)]+(x%10?" e "+U[x%10]:"");
+  if(x===100)return"cem";
+  if(x<1000)return C[Math.floor(x/100)]+(x%100?" e "+int(x%100):"");
+  const big=x>=1e6, base=big?1e6:1e3, q=Math.floor(x/base), r=x%base;
+  const headW=big?(q===1?"um milhão":int(q)+" milhões"):(q===1?"mil":int(q)+" mil");
+  return headW+(r?(r<100||(r<1000&&r%100===0)?" e ":" ")+int(r):"");
+}
+function spell(v){
+  if(Math.abs(v)>=1e9)return null;
+  const[i,f]=String(Math.abs(v)).split(".");
+  if(String(v).includes("e"))return null;
+  let out=(v<0?"menos ":"")+int(+i);
+  if(f){const z=f.match(/^0*/)[0].length;if(f.length-z>6)return null;out+=" vírgula "+"zero ".repeat(z)+int(+f)}
+  return out;
+}
+
+const OPS={"+":["adição","parcela","parcela","soma"],"−":["subtração","minuendo","subtraendo","diferença"],"×":["multiplicação","fator","fator","produto"],"÷":["divisão","dividendo","divisor","quociente"]};
+const fmt=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:6});
+
+// devolve null se o texto não for uma conta
+function math(raw){
+  let e=raw.replace(/\s+/g,"").replace(/[-–]/g,"−").replace(/[*xX·]/g,"×").replace(/[\/:]/g,"÷").replace(/=$/,"");
+  const num="−?\\d+(?:[.,]\\d+)?";
+  if(!new RegExp(`^${num}(?:[+−×÷](?:${num})?)*$`).test(e))return null;
+  if(/[+−×÷]$/.test(e))return{pending:e};
+  const tok=e.match(new RegExp(`(?<![\\d])${num}|\\d+(?:[.,]\\d+)?|[+−×÷]`,"g"));
+  const val=t=>Number(t.replace("−","-").replace(",","."));
+  const nums=[val(tok[0])], ops=[];
+  for(let i=1;i<tok.length;i+=2){nums.push(val(tok[i+1]));ops.push(tok[i])}
+  const terms=[nums[0]], adds=[];
+  ops.forEach((o,i)=>{
+    const b=nums[i+1], k=terms.length-1;
+    if(o==="×")terms[k]*=b;else if(o==="÷")terms[k]/=b;else{adds.push(o);terms.push(b)}
+  });
+  let r=terms[0];
+  adds.forEach((o,i)=>r=o==="+"?r+terms[i+1]:r-terms[i+1]);
+  return{expr:e,nums,ops,result:Number.isFinite(r)?Number(r.toPrecision(12)):null};
+}
+
+// significado: pergunta ao Claude depois de uma pausa na digitação
+const defs=new Map();
+let ai=null, defTimer, aiOff=false;
+window.claude?.use?.("sample").then(x=>{ai=x;if(x)render()});
+function meaning(word){
+  if(!ai||aiOff||word.length<2)return;
+  const node=el("div","def",defs.get(word)||"");
+  if(defs.has(word))return;
+  defTimer=setTimeout(async()=>{
+    node.textContent="…";
+    try{
+      const{text}=await ai(`Você é um dicionário de português do Brasil. Defina a palavra "${word}" em uma única linha, com no máximo 16 palavras, sem repetir a palavra e sem aspas. Se houver vários sentidos, dê o mais comum. Se não for uma palavra que exista, responda apenas: —`);
+      const def=text.trim().split("\n")[0];
+      defs.set(word,def);node.textContent=def;
+    }catch(e){
+      if(e?.code==="not_granted")aiOff=true;
+      node.textContent=e?.code==="not_granted"?"":"significado indisponível agora";
+    }
+  },1400);
+}
+
+function words(list){
+  syllableRow(list);
+  const total=list.reduce((a,w)=>a+syllables(w).length,0);
+  if(list.length>1)return el("div","mut",`${plural(list.length,"palavra")} · ${plural(total,"sílaba")}`);
+  const w=list[0], s=syllables(w), kind=s.length>1?["oxítona","paroxítona","proparoxítona"][s.length-1-stress(w,s)]:"monossílaba";
+  el("div","mut",[plural(s.length,"sílaba"),kind,plural(w.length,"letra")].filter(Boolean).join(" · "));
+  meaning(w);
+}
+
+function calc(m){
+  if(m.pending)return;
+  if(m.result===null)return el("div","line","Não existe divisão por zero.");
+  if(!m.ops.length){const w=spell(m.result);if(w){syllableRow(w.split(" "))}return}
+  giant(out,"= "+fmt(m.result),.3);
+  if(m.ops.length===1){
+    const[name,a,b,r]=OPS[m.ops[0]];
+    el("div","line",name);
+    el("div","mut",`${fmt(m.nums[0])}: ${a} · ${fmt(m.nums[1])}: ${b} · ${fmt(m.result)}: ${r}`);
+  }else{
+    el("div","line","expressão com "+[...new Set(m.ops.map(o=>OPS[o][0]))].join(" e "));
+    if(m.ops.some(o=>"×÷".includes(o))&&m.ops.some(o=>"+−".includes(o)))el("div","mut","Multiplicação e divisão são feitas antes de adição e subtração.");
+  }
+  const w=spell(m.result);
+  if(w)syllableRow(w.split(" "));
+}
+
+const toEnd=()=>input.setSelectionRange(input.value.length,input.value.length);
+function render(){
+  const raw=input.value.normalize("NFC");
+  clearTimeout(defTimer);
+  hero.querySelector("svg")?.remove();out.replaceChildren();n=0;
+  giant(hero,raw,.5,true);
+  const t=raw.trim();
+  if(!t)return;
+  const m=math(t);
+  if(m)return calc(m);
+  const list=clean(t);
+  if(list.length)words(list);
+}
+const sel=()=>hero.classList.toggle("sel",input.selectionStart!==input.selectionEnd);
+input.addEventListener("input",()=>{render();sel()});
+document.addEventListener("selectionchange",sel);
+input.addEventListener("click",toEnd);
+input.addEventListener("keydown",e=>{
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key))e.preventDefault();
+  if(e.key==="Escape"){input.value="";render()}
+});
+addEventListener("keydown",e=>{
+  if(document.activeElement!==input&&!e.metaKey&&!e.ctrlKey&&(e.key.length===1&&e.key!==" "||e.key==="Backspace")){input.focus();toEnd()}
+});
+let timer;addEventListener("resize",()=>{clearTimeout(timer);timer=setTimeout(render,100)});
+function start(d){
+  if(typeof d?.q==="string")input.value=d.q;
+  render();input.focus();toEnd();
+  document.fonts.load('500 200px Newsreader').then(render,render);
+  document.fonts.ready.then(render);
+}
+window.claude?.hot?.snapshot(()=>({q:input.value}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+<script>
+(()=>{
+const root=document.documentElement;
+let saved=null;try{saved=localStorage.getItem("tema")}catch(e){}
+root.dataset.theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+document.getElementById("theme").addEventListener("click",()=>{
+  root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";
+  try{localStorage.setItem("tema",root.dataset.theme)}catch(e){}
+});
+})();
+</script>
+</body>
+</html>
