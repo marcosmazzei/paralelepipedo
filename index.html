@@ -38,6 +38,7 @@ main{min-height:80vh;display:flex;flex-direction:column;justify-content:center;g
 .mut{color:var(--mut);font-style:italic;font-size:16px}
 #out svg{display:block;width:100%;overflow:visible;font:500 200px Newsreader,Georgia,serif;fill:var(--fg)}
 .def{font-style:italic;font-weight:400;font-size:clamp(16px,1.7vw,21px);line-height:1.4;max-width:640px;min-height:1.4em}
+.fonte{font-size:.65em;color:var(--mut);white-space:nowrap}
 #detail{width:min(100%,520px);margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #detail b{display:block;font:italic 500 56px Newsreader,Georgia,serif;color:var(--k)}
 </style>
@@ -275,13 +276,52 @@ function meaning(word){
   },1400);
 }
 
+// fora do Claude, o significado vem do Wikcionário (CC BY-SA)
+async function wiktionary(word){
+  const url="https://pt.wiktionary.org/w/api.php?action=parse&prop=text&format=json&formatversion=2&redirects=1&origin=*&page="+encodeURIComponent(word);
+  const res=await fetch(url);
+  if(!res.ok)throw new Error(res.status);
+  const data=await res.json();
+  if(data.error)return"";
+  const doc=new DOMParser().parseFromString(data.parse.text,"text/html");
+  let portugues=false, classe=false;
+  for(const node of doc.querySelectorAll("h1,h2,h3,h4,ol:not(.references)")){
+    if(node.tagName==="H1"){portugues=node.textContent.trim().startsWith("Português")}
+    else if(node.tagName!=="OL"){classe=/^(Substantivo|Adjetivo|Verbo|Advérbio|Pronome|Preposição|Conjunção|Interjeição|Artigo|Numeral|Forma)/.test(node.textContent.trim())}
+    else if(portugues&&classe){
+      const item=node.querySelector(":scope > li");
+      if(!item)continue;
+      item.querySelectorAll("ul,ol,dl,sup,style").forEach(x=>x.remove());
+      const def=item.textContent.replace(/\s+/g," ").trim();
+      if(def)return def.length>160?def.slice(0,157).trimEnd()+"…":def;
+    }
+  }
+  return"";
+}
+function showWiktionary(word){
+  if(word.length<2)return;
+  const node=el("div","def","");
+  const show=def=>{
+    if(!def){node.textContent="";return}
+    node.textContent=def+" ";
+    const a=el("a","fonte","Wikcionário · CC BY-SA",node);
+    a.href="https://pt.wiktionary.org/wiki/"+encodeURIComponent(word);a.target="_blank";a.rel="noopener";
+  };
+  if(defs.has(word))return show(defs.get(word));
+  defTimer=setTimeout(async()=>{
+    node.textContent="…";
+    try{const def=await wiktionary(word);defs.set(word,def);show(def)}
+    catch(e){node.textContent="significado indisponível agora"}
+  },700);
+}
+
 function words(list){
   syllableRow(list);
   const total=list.reduce((a,w)=>a+syllables(w).length,0);
   if(list.length>1)return el("div","mut",`${plural(list.length,"palavra")} · ${plural(total,"sílaba")}`);
   const w=list[0], s=syllables(w), kind=s.length>1?["oxítona","paroxítona","proparoxítona"][s.length-1-stress(w,s)]:"monossílaba";
   el("div","mut",[plural(s.length,"sílaba"),kind,plural(w.length,"letra")].filter(Boolean).join(" · "));
-  meaning(w);
+  if(window.claude?.use)meaning(w);else showWiktionary(w);
 }
 
 function calc(m){
