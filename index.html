@@ -39,6 +39,9 @@ main{min-height:80vh;display:flex;flex-direction:column;justify-content:center;g
 #out svg{display:block;width:100%;overflow:visible;font:500 200px Newsreader,Georgia,serif;fill:var(--fg)}
 .def{font-style:italic;font-weight:400;font-size:clamp(16px,1.7vw,21px);line-height:1.4;max-width:640px;min-height:1.4em}
 .fonte{font-size:.65em;color:var(--mut);white-space:nowrap}
+#out button.ouvir{background:none;border:0;padding:8px;cursor:pointer;color:var(--mut)}
+#out button.ouvir svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
+#out button.ouvir:hover,#out button.ouvir:focus-visible{color:var(--fg)}
 #detail{width:min(100%,520px);margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #detail b{display:block;font:italic 500 56px Newsreader,Georgia,serif;color:var(--k)}
 </style>
@@ -277,34 +280,64 @@ function meaning(word){
 }
 
 // fora do Claude, o significado vem do Wikcionário (CC BY-SA)
-async function wiktionary(word){
-  const url="https://pt.wiktionary.org/w/api.php?action=parse&prop=text&format=json&formatversion=2&redirects=1&origin=*&page="+encodeURIComponent(word);
+const curta=d=>d.length>160?d.slice(0,157).trimEnd()+"…":d;
+async function wikiApi(word,prop){
+  const url="https://pt.wiktionary.org/w/api.php?action=parse&format=json&formatversion=2&redirects=1&origin=*&prop="+prop+"&page="+encodeURIComponent(word);
   const res=await fetch(url);
-  if(!res.ok)throw new Error(res.status);
+  if(!res.ok)throw new Error("HTTP "+res.status);
   const data=await res.json();
-  if(data.error)return"";
-  const doc=new DOMParser().parseFromString(data.parse.text,"text/html");
-  let portugues=false, classe=false;
-  for(const node of doc.querySelectorAll("h1,h2,h3,h4,ol:not(.references)")){
-    // as tabelas de flexão trazem um título com a própria palavra, que não é troca de idioma
-    if(node.closest("table,.toc,.navbox")||node.textContent.trim().toLowerCase()===word&&node.tagName!=="OL")continue;
-    if(node.tagName==="H1"){portugues=node.textContent.trim().startsWith("Português")}
-    else if(node.tagName!=="OL"){classe=/^(Substantivo|Adjetivo|Verbo|Advérbio|Pronome|Preposição|Conjunção|Interjeição|Artigo|Numeral|Forma)/.test(node.textContent.trim())}
-    else if(portugues&&classe){
+  if(data.error)throw new Error(data.error.code);
+  return data.parse[prop];
+}
+// 1º método: a página já montada (HTML)
+function fromHtml(html,word){
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  let portugues=false, pula=false;
+  for(const node of doc.querySelectorAll("h1,h2,h3,h4,h5,ol:not(.references)")){
+    if(node.closest("table,.toc,.navbox"))continue;
+    if(node.tagName!=="OL"){
+      const t=node.textContent.trim();
+      if(t.toLowerCase()===word)continue;
+      if(node.tagName==="H1")portugues=t.startsWith("Português");
+      else if(t.startsWith("Português"))portugues=true;
+      pula=/^(Etimologia|Pronúncia|Tradu|Ver também|Anagrama|Referência)/.test(t);
+    }else if(portugues&&!pula){
       const item=node.querySelector(":scope > li");
       if(!item)continue;
       item.querySelectorAll("ul,ol,dl,sup,style").forEach(x=>x.remove());
       const def=item.textContent.replace(/\s+/g," ").trim();
-      if(def)return def.length>160?def.slice(0,157).trimEnd()+"…":def;
+      if(def)return curta(def);
     }
   }
   return"";
+}
+// 2º método: o texto-fonte (wikitexto), em que cada definição começa com "#"
+function fromWikitext(text){
+  const start=text.search(/^=\s*(\{\{-pt-\}\}|\{\{pt\}\}|Português)\s*=\s*$/m);
+  if(start<0)return"";
+  const body=text.slice(start).split("\n").slice(1);
+  for(const line of body){
+    if(/^=[^=]/.test(line))break;
+    if(!/^#(?![:*#])/.test(line))continue;
+    const def=line.slice(1)
+      .replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<[^>]+>/g,"")
+      .replace(/\{\{(?:escopo2?|term|termo)\|([^|}]+)[^}]*\}\}/gi,"($1)")
+      .replace(/\{\{(?:l|ligação)\|(?:pt\|)?([^|}]+)[^}]*\}\}/gi,"$1")
+      .replace(/\{\{[^{}]*\}\}/g,"")
+      .replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g,"$1")
+      .replace(/'{2,}/g,"").replace(/\s+/g," ").trim();
+    if(def)return curta(def);
+  }
+  return"";
+}
+async function wiktionary(word){
+  return fromHtml(await wikiApi(word,"text"),word)||fromWikitext(await wikiApi(word,"wikitext"));
 }
 function showWiktionary(word){
   if(word.length<2)return;
   const node=el("div","def","");
   const show=def=>{
-    if(!def){node.textContent="sem definição no Wikcionário";return}
+    if(!def){node.textContent="sem definição no Wikcionário (formato não reconhecido)";return}
     node.textContent=def+" ";
     const a=el("a","fonte","Wikcionário · CC BY-SA",node);
     a.href="https://pt.wiktionary.org/wiki/"+encodeURIComponent(word);a.target="_blank";a.rel="noopener";
@@ -313,8 +346,23 @@ function showWiktionary(word){
   defTimer=setTimeout(async()=>{
     node.textContent="…";
     try{const def=await wiktionary(word);defs.set(word,def);show(def)}
-    catch(e){node.textContent="significado indisponível agora"}
+    catch(e){console.warn("Wikcionário:",word,e);node.textContent=e.message==="missingtitle"?"palavra não encontrada no Wikcionário":"não consegui consultar o Wikcionário ("+e.message+")"}
   },700);
+}
+
+// voz do próprio navegador, bem devagar
+function falar(word){
+  if(!("speechSynthesis" in window))return;
+  const b=el("button","ouvir");b.type="button";b.setAttribute("aria-label","Ouvir a palavra devagar");
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z M15.5 9a4.5 4.5 0 0 1 0 6 M18 6.5a8 8 0 0 1 0 11"/></svg>';
+  b.addEventListener("click",()=>{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(word);
+    const br=speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-").toLowerCase()==="pt-br");
+    u.voice=br.find(v=>/luciana|google|francisca/i.test(v.name))||br[0]||null;
+    u.lang="pt-BR";u.rate=.45;
+    speechSynthesis.speak(u);
+  });
 }
 
 function words(list){
@@ -323,6 +371,7 @@ function words(list){
   if(list.length>1)return el("div","mut",`${plural(list.length,"palavra")} · ${plural(total,"sílaba")}`);
   const w=list[0], s=syllables(w), kind=s.length>1?["oxítona","paroxítona","proparoxítona"][s.length-1-stress(w,s)]:"monossílaba";
   el("div","mut",[plural(s.length,"sílaba"),kind,plural(w.length,"letra")].filter(Boolean).join(" · "));
+  falar(w);
   if(window.claude?.use)meaning(w);else showWiktionary(w);
 }
 
