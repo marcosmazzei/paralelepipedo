@@ -42,8 +42,12 @@ main{min-height:80vh;display:flex;flex-direction:column;justify-content:center;g
 #out button.ouvir{background:none;border:0;padding:8px;cursor:pointer;color:var(--mut)}
 #out button.ouvir svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
 #out button.ouvir:hover,#out button.ouvir:focus-visible{color:var(--fg)}
-#detail{width:min(100%,520px);margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-#detail b{display:block;font:italic 500 56px Newsreader,Georgia,serif;color:var(--k)}
+#pop{position:fixed;z-index:20;box-sizing:border-box;width:max-content;max-width:min(280px,calc(100vw - 24px));padding:12px 18px 14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/.14);text-align:center;text-shadow:none;font:15px/1.45 Newsreader,Georgia,serif}
+#pop[hidden]{display:none}
+#pop b{display:block;font:italic 500 40px/1.15 Newsreader,Georgia,serif}
+#pop p{margin:6px 0 0;color:var(--mut)}
+#pop em{color:var(--fg)}
+#out button.termo{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted currentColor;padding:0;cursor:help}
 </style>
 <style>
 :root[data-theme=light]{--bg:#f7f3e8;--fg:#14120f;--mut:#5f5b51;--line:#cfc8b6;--c0:#c9362f;--c1:#00639e;--c2:#00765a;--c3:#a85400;--c4:#6a3d9a;--c5:#b01e68}
@@ -59,7 +63,11 @@ main{min-height:80vh;display:flex;flex-direction:column;justify-content:center;g
 :root[data-theme=dark]{--big:#c8c4b9;--forte:#ebe7db;--c0:#aaa69c;--c1:#7d7a72;--c2:#aaa69c;--c3:#7d7a72;--c4:#aaa69c;--c5:#7d7a72}
 #hero svg,#out svg,#caret{fill:var(--big)}
 #hero.sel svg text{fill:var(--big);opacity:.4}
-.syl button.t,#detail b{color:var(--forte)}
+.syl button.t,#pop b{color:var(--forte)}
+.def.sin{font-size:clamp(14px,1.3vw,17px);color:var(--mut)}
+.def.sin:empty{display:none}
+.syl button,#out button.termo{-webkit-tap-highlight-color:transparent}
+.syl button[aria-expanded]{border-bottom-color:currentColor}
 </style>
 <header><svg viewBox="0 0 44 36" role="img" aria-label="Paralelepípedo"><path d="M3 12 29 2l12 7-26 10z M3 12v11l12 8V19 M15 31l26-10V9"/></svg></header>
 <main>
@@ -193,22 +201,66 @@ function syllableRow(list){
       const color=`var(--c${n++%6})`, tonic=s.length>1&&i===t;
       const b=el("button",tonic?"t":"",syl,group);
       b.type="button";b.style.setProperty("--k",color);
-      b.addEventListener("click",()=>{
-        out.querySelectorAll("[aria-pressed]").forEach(x=>x.removeAttribute("aria-pressed"));
-        b.setAttribute("aria-pressed","true");detail(syl,s[i+1],tonic,color);
+      balao(b,p=>{
+        el("b","",syl,p);
+        el("div","",`${tonic?"tônica · ":""}${syl.length} ${syl.length>1?"letras":"letra"} · ${pattern(syl)}`,p);
+        const ns=notes(syl,s[i+1]);
+        if(tonic)el("p","","Tônica: a sílaba dita com mais força.",p);
+        for(const note of ns){
+          const g=GLOSSARIO.find(([re])=>re.test(note));
+          const item=el("p","",null,p);el("em","",note,item);
+          if(g)item.append(": "+g[1]);
+        }
+        if(!ns.length)el("p","","sílaba simples",p);
       });
     });
   }
 }
 
-function detail(syl,next,tonic,color){
-  $("detail")?.remove();
-  const d=el("div");d.id="detail";d.style.setProperty("--k",color);
-  el("b","",syl,d);
-  el("div","line",`${tonic?"tônica · ":""}${syl.length} ${syl.length>1?"letras":"letra"} · ${pattern(syl)}`,d);
-  el("div","mut",notes(syl,next).join(" · ")||"sílaba simples",d);
-  d.scrollIntoView({block:"nearest"});
+const GLOSSARIO=[
+  [/^dígrafo/,"duas letras com um som só."],
+  [/^encontro consonantal/,"consoantes juntas, cada uma com seu som."],
+  [/^ditongo/,"vogal e semivogal na mesma sílaba."],
+  [/^tritongo/,"semivogal, vogal e semivogal na mesma sílaba."],
+  [/semivogal/,"som vocálico mais fraco, apoiado em outra vogal."],
+  [/^vogal nasal/,"o ar sai também pelo nariz."],
+  [/^hiato/,"duas vogais vizinhas em sílabas separadas."]
+];
+const TONICIDADE={
+  "oxítona":["A sílaba tônica é a última.","café"],
+  "paroxítona":["A sílaba tônica é a penúltima.","mesa"],
+  "proparoxítona":["A sílaba tônica é a antepenúltima.","lâmpada"],
+  "monossílaba":["A palavra tem uma sílaba só.","sol"]
+};
+
+// balão: aparece ao passar o mouse; no toque (ou clique) fica preso até tocar fora
+const pop=document.createElement("div");pop.id="pop";pop.hidden=true;pop.setAttribute("role","tooltip");
+document.body.append(pop);
+let dono=null, preso=false;
+function fechar(){
+  dono?.removeAttribute("aria-expanded");dono?.removeAttribute("aria-describedby");
+  dono=null;preso=false;pop.hidden=true;
 }
+function abrir(b,monta){
+  if(dono!==b)fechar();
+  dono=b;pop.replaceChildren();monta(pop);pop.hidden=false;
+  b.setAttribute("aria-expanded","true");b.setAttribute("aria-describedby","pop");
+  const r=b.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight, m=12;
+  pop.style.left=Math.max(m,Math.min(r.left+r.width/2-w/2,document.documentElement.clientWidth-w-m))+"px";
+  pop.style.top=(r.top-h-8>=m?r.top-h-8:r.bottom+8)+"px";
+}
+function balao(b,monta){
+  b.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!preso)abrir(b,monta)});
+  b.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&!preso&&dono===b)fechar()});
+  b.addEventListener("click",()=>{
+    if(dono===b&&preso)return fechar();
+    abrir(b,monta);preso=true;
+  });
+  b.addEventListener("blur",()=>{if(dono===b)fechar()});
+}
+document.addEventListener("pointerdown",e=>{if(dono&&!dono.contains(e.target)&&!pop.contains(e.target))fechar()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fechar()});
+addEventListener("scroll",fechar,{passive:true});
 
 const clean=t=>t.toLowerCase().split(/[\s\-]+/).map(w=>w.replace(/[^a-záàâãéêíóôõúüçñ]/g,"")).filter(Boolean);
 const plural=(q,w)=>`${q} ${w}${q===1?"":"s"}`;
@@ -289,6 +341,44 @@ async function wikiApi(word,prop){
   if(data.error)throw new Error(data.error.code);
   return data.parse[prop];
 }
+// sinônimos: a seção "Sinônimos" dentro do bloco de português
+const SIN=/^Sin[oôó]nimos?/i;
+const lista=a=>[...new Set(a.map(x=>x.trim()).filter(Boolean))].slice(0,6);
+function sinHtml(html,word){
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  let portugues=false, dentro=false; const achados=[];
+  for(const node of doc.querySelectorAll("h1,h2,h3,h4,h5,li")){
+    if(node.closest("table,.toc,.navbox,.references"))continue;
+    if(node.tagName!=="LI"){
+      const t=node.textContent.trim();
+      if(t.toLowerCase()===word)continue;
+      if(node.tagName==="H1")portugues=t.startsWith("Português");
+      else if(t.startsWith("Português"))portugues=true;
+      dentro=portugues&&SIN.test(t);
+    }else if(dentro){
+      for(const a of node.querySelectorAll("a")){
+        const href=a.getAttribute("href")||"", t=a.textContent.trim();
+        if(!a.closest("sup")&&!href.includes(":")&&!href.startsWith("#")&&t.toLowerCase()!==word)achados.push(t);
+      }
+    }
+  }
+  return lista(achados);
+}
+function sinWikitexto(text,word){
+  const start=text.search(/^=\s*(\{\{-pt-\}\}|\{\{pt\}\}|Português)\s*=\s*$/m);
+  if(start<0)return[];
+  let dentro=false; const achados=[];
+  for(const line of text.slice(start).split("\n").slice(1)){
+    if(/^=[^=]/.test(line))break;
+    if(line.startsWith("==")){dentro=SIN.test(line.replace(/[={}]/g,"").trim());continue}
+    if(!dentro||!/^[*#:]/.test(line))continue;
+    for(const m of line.matchAll(/\[\[([^\]|#:]+)(?:\|[^\]]*)?\]\]|\{\{(?:l|ligação)\|(?:pt\|)?([^|}]+)[^}]*\}\}/g)){
+      const t=(m[1]||m[2]).trim();
+      if(t.toLowerCase()!==word)achados.push(t);
+    }
+  }
+  return lista(achados);
+}
 // 1º método: a página já montada (HTML)
 function fromHtml(html,word){
   const doc=new DOMParser().parseFromString(html,"text/html");
@@ -331,21 +421,29 @@ function fromWikitext(text){
   return"";
 }
 async function wiktionary(word){
-  return fromHtml(await wikiApi(word,"text"),word)||fromWikitext(await wikiApi(word,"wikitext"));
+  const html=await wikiApi(word,"text");
+  let def=fromHtml(html,word), sin=sinHtml(html,word);
+  if(!def||!sin.length){
+    // o texto-fonte é o plano B; se falhar, fica o que já veio do HTML
+    try{const fonte=await wikiApi(word,"wikitext");def=def||fromWikitext(fonte);if(!sin.length)sin=sinWikitexto(fonte,word)}
+    catch(e){if(!def)throw e}
+  }
+  return{def,sin};
 }
 function showWiktionary(word){
   if(word.length<2)return;
-  const node=el("div","def","");
-  const show=def=>{
-    if(!def){node.textContent="sem definição no Wikcionário (formato não reconhecido)";return}
-    node.textContent=def+" ";
+  const node=el("div","def",""), extra=el("div","def sin","");
+  const show=({def,sin})=>{
+    extra.textContent=sin.length?"sinônimos: "+sin.join(" · "):"";
+    if(!def&&!sin.length){node.textContent="sem definição no Wikcionário (formato não reconhecido)";return}
+    node.textContent=def?def+" ":"";
     const a=el("a","fonte","Wikcionário · CC BY-SA",node);
     a.href="https://pt.wiktionary.org/wiki/"+encodeURIComponent(word);a.target="_blank";a.rel="noopener";
   };
   if(defs.has(word))return show(defs.get(word));
   defTimer=setTimeout(async()=>{
     node.textContent="…";
-    try{const def=await wiktionary(word);defs.set(word,def);show(def)}
+    try{const r=await wiktionary(word);defs.set(word,r);show(r)}
     catch(e){console.warn("Wikcionário:",word,e);node.textContent=e.message==="missingtitle"?"palavra não encontrada no Wikcionário":"não consegui consultar o Wikcionário ("+e.message+")"}
   },700);
 }
@@ -370,7 +468,14 @@ function words(list){
   const total=list.reduce((a,w)=>a+syllables(w).length,0);
   if(list.length>1)return el("div","mut",`${plural(list.length,"palavra")} · ${plural(total,"sílaba")}`);
   const w=list[0], s=syllables(w), kind=s.length>1?["oxítona","paroxítona","proparoxítona"][s.length-1-stress(w,s)]:"monossílaba";
-  el("div","mut",[plural(s.length,"sílaba"),kind,plural(w.length,"letra")].filter(Boolean).join(" · "));
+  const resumo=el("div","mut",plural(s.length,"sílaba")+" · ");
+  const termo=el("button","termo",kind,resumo);termo.type="button";
+  balao(termo,p=>{
+    el("div","",kind,p);
+    el("p","",TONICIDADE[kind][0],p);
+    el("p","","Exemplo: ",p).append(Object.assign(document.createElement("em"),{textContent:TONICIDADE[kind][1]}));
+  });
+  resumo.append(" · "+plural(w.length,"letra"));
   falar(w);
   if(window.claude?.use)meaning(w);else showWiktionary(w);
 }
@@ -394,6 +499,7 @@ function calc(m){
 
 const toEnd=()=>input.setSelectionRange(input.value.length,input.value.length);
 function render(){
+  fechar();
   const raw=input.value.normalize("NFC");
   clearTimeout(defTimer);
   hero.querySelector("svg")?.remove();out.replaceChildren();n=0;
